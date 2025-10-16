@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manguezal Vivo 🌿</title>
+<style>
+body {
+  font-family: sans-serif;
+  margin:0;
+  padding:0;
+  background: linear-gradient(to bottom, #d0f0c0, #a0e0d0);
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  min-height:100vh;
+  overflow:hidden;
+}
+.quiz-container {
+  background:#f7fff0;
+  border-radius:20px;
+  padding:25px;
+  text-align:center;
+  width:90%;
+  max-width:700px;
+  box-shadow:0 8px 15px rgba(0,0,0,0.1);
+  position:relative;
+}
+h1 { color:#2e7d32; }
+.intro { color:#33691e; margin-bottom:20px; font-style:italic; }
+.start-btn {
+  background:#81c784; color:white; padding:14px 35px;
+  border:none; border-radius:30px; cursor:pointer;
+  font-weight:bold; font-size:18px; transition:0.3s;
+}
+.start-btn:hover { background:#4caf50; transform:scale(1.05); }
+.question {
+  margin:20px 0; color:#2e7d32; font-weight:600;
+  padding:15px; border-radius:15px; background-color:#c8e6c9;
+}
+.options button {
+  display:block; width:100%; margin:6px 0; padding:12px;
+  border:2px solid #a5d6a7; border-radius:10px; background:#e8f5e9;
+  cursor:pointer; transition:0.3s;
+}
+.options button:hover { background:#dcedc8; }
+.feedback { margin-top:15px; font-weight:bold; }
+.correct { color:#1b5e20; }
+.wrong { color:#c62828; }
+.next-btn {
+  display:none; margin-top:20px; padding:10px 20px;
+  border:none; border-radius:8px; background:#81c784; color:white;
+  cursor:pointer; transition:0.3s;
+}
+.next-btn:hover { background:#4caf50; }
+</style>
+</head>
+<body>
+
+<div class="quiz-container" id="container">
+  <h1>Manguezal Vivo 🌿</h1>
+  <p class="intro">“Onde a terra beija o mar, nasce o berço da vida.” 🌊💚</p>
+  <button class="start-btn" id="startButton">Jogar</button>
+
+  <div id="quiz" style="display:none;">
+    <div id="question" class="question"></div>
+    <div id="options" class="options"></div>
+    <div id="feedback" class="feedback"></div>
+    <button id="next-btn" class="next-btn">Próxima ➜</button>
+  </div>
+</div>
+
+<!-- Sons -->
+<audio id="correct-sound" src="https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg"></audio>
+<audio id="wrong-sound" src="https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg"></audio>
+
+<script>
+const quizData=[
+{q:"Os manguezais são ecossistemas encontrados principalmente:",o:["No interior dos continentes","Em regiões desérticas","Em áreas costeiras onde há encontro de água doce e salgada","Em altitudes elevadas"],c:2},
+{q:"Por que os manguezais são considerados berçários naturais?",o:["Porque servem de abrigo para aves migratórias apenas","Porque abrigam e protegem o desenvolvimento inicial de várias espécies marinhas","Porque são áreas usadas para o plantio de mudas nativas","Porque possuem árvores que crescem rapidamente"],c:1},
+{q:"Qual das alternativas representa uma função ecológica dos manguezais?",o:["Aumentar a salinidade dos oceanos","Reduzir o nível de oxigênio na atmosfera","Proteger a costa da erosão e servir como filtro natural","Impedir o crescimento da vegetação litorânea"],c:2},
+{q:"Qual grupo de animais tem forte relação com os manguezais?",o:["Animais do deserto","Espécies polares","Crustáceos, moluscos e peixes jovens","Mamíferos de grande porte"],c:2},
+{q:"Uma das razões para a preservação dos manguezais é que eles:",o:["Produzem pouco oxigênio e não influenciam o clima","São fundamentais para a pesca e o equilíbrio ecológico","Não têm utilidade econômica ou ambiental","Aumentam a poluição costeira"],c:1},
+{q:"Os manguezais contribuem para o equilíbrio do oxigênio porque:",o:["Suas plantas realizam intensa fotossíntese e fixam carbono","Suas raízes liberam gás metano","São áreas sem vegetação significativa","Impedem a troca de gases entre solo e atmosfera"],c:0},
+{q:"No contexto da educação ambiental, estudar os manguezais ajuda a:",o:["Diminuir o interesse dos alunos pela natureza","Compreender a importância da biodiversidade e da sustentabilidade","Estimular o desmatamento consciente","Valorizar apenas a exploração econômica dos recursos naturais"],c:1},
+{q:"Qual ameaça humana mais afeta os manguezais atualmente?",o:["O plantio de árvores nativas","A expansão urbana e a poluição industrial","O aumento da biodiversidade","A redução da pesca artesanal"],c:1},
+{q:"Como os manguezais ajudam no combate às mudanças climáticas?",o:["Produzindo gases que intensificam o efeito estufa","Retendo e armazenando grandes quantidades de carbono em seu solo e vegetação","Impedindo o crescimento de novas espécies","Refletindo a radiação solar diretamente"],c:1},
+{q:"Qual é uma consequência da destruição dos manguezais?",o:["Aumento da quantidade de peixes e crustáceos","Diminuição da erosão costeira","Redução da biodiversidade e prejuízo à pesca local","Melhoria na qualidade da água"],c:2}
+];
+
+let current=0, score=0;
+
+const startButton=document.getElementById('startButton');
+const nextButton=document.getElementById('next-btn');
+
+startButton.addEventListener('click', startQuiz);
+nextButton.addEventListener('click', nextQuestion);
+
+function startQuiz(){
+  startButton.style.display='none';
+  document.querySelector('.intro').style.display='none';
+  document.getElementById('quiz').style.display='block';
+  current=0; score=0;
+  loadQuestion();
+}
+
+function loadQuestion(){
+  const q=quizData[current];
+  document.getElementById('question').textContent=q.q;
+  const optionsDiv=document.getElementById('options');
+  optionsDiv.innerHTML='';
+  document.getElementById('feedback').textContent='';
+  q.o.forEach((opt,i)=>{
+    const btn=document.createElement('button');
+    btn.textContent=opt;
+    btn.onclick=()=>selectOption(i);
+    optionsDiv.appendChild(btn);
+  });
+  nextButton.style.display='none';
+}
+
+function selectOption(i){
+  const q=quizData[current];
+  document.querySelectorAll('.options button').forEach(b=>b.disabled=true);
+  const feedback=document.getElementById('feedback');
+  if(i===q.c){
+    feedback.textContent="✅ Acertou!";
+    feedback.className='feedback correct';
+    document.getElementById('correct-sound').play();
+    score++;
+  }else{
+    feedback.innerHTML=`❌ Errou! Resposta certa: <b>${q.o[q.c]}</b>`;
+    feedback.className='feedback wrong';
+    document.getElementById('wrong-sound').play();
+  }
+  nextButton.style.display='block';
+}
+
+function nextQuestion(){
+  current++;
+  if(current<quizData.length){
+    loadQuestion();
+  }else{
+    document.getElementById('question').innerHTML=`Você acertou <b>${score}</b> de ${quizData.length} perguntas! 🌿🐠`;
+    document.getElementById('options').innerHTML='';
+    document.getElementById('feedback').textContent=score>=7?
+      "Parabéns, Guardião do Manguezal! 💚 Continue protegendo a vida costeira!" :
+      "Continue aprendendo e defendendo nossos ecossistemas! 🌎";
+    nextButton.style.display='none';
+  }
+}
+</script>
+</body>
+</html>
